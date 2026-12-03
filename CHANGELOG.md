@@ -13,6 +13,7 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Show crowd forecast accuracy in one line in the dashboard footer.
 - Use UW-Madison consistently and simplify punctuation in the dashboard and documentation.
 - Prepare `v0.0.1` for the tuning fix and check the application version against
   both npm lockfile root fields in CI.

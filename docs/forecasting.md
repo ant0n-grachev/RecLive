@@ -134,11 +134,11 @@ date. Historical changes to that schedule are not independently archived.
 
 The summary reports sample counts, mean absolute error in people, signed bias
 (positive means overprediction), root mean squared error, and crowd-category
-agreement, separately for each gym and lead group. The dashboard footer reports cumulative results separately for each gym and lead
-time. Crowd-level match is the percentage of classified hours where the predicted
-and recorded crowd categories agree. Mean absolute count error uses all scored
-hours, including hours without category thresholds. Both measures show their
-sample sizes. Set the API's `FORECAST_VERIFICATION_DIR` to the verifier's
+agreement separately for each gym and lead group. The dashboard footer shows
+the share of classified hours where the predicted and recorded crowd categories
+agree. The API includes sample sizes and mean absolute count error across all
+scored hours, including hours without category thresholds. Set the API's
+`FORECAST_VERIFICATION_DIR` to the verifier's
 `--output-dir` if it differs from `forecast-verification/` beside the configured
 forecast JSON. The API process needs read access to the committed state file.
 Only aggregate values and the verification update time are sent to the browser.

@@ -239,17 +239,19 @@ it("announces live status while preserving an open alert draft across live refre
     await waitFor(() => expect(screen.getByRole("spinbutton", {name: "Alert threshold (%)"})).toHaveValue(7));
 });
 
-it("shows the selected gym's verified category matches and count error in the footer", async () => {
+it.each([
+    {comparisons: 4, expected: "Crowd forecast accuracy · 1h 0% · 24h 75%"},
+    {comparisons: 0, expected: "Crowd forecast accuracy · 1h 0%"},
+])("shows compact crowd accuracy with $comparisons day-ahead comparisons", async ({comparisons, expected}) => {
     renderPage(createPageProps({accuracy: {
         updatedAt: "2026-08-31T20:00:00Z",
         horizons: [
             {leadHours: 1, scoredHours: 3, meanAbsoluteErrorPeople: 4, crowdMatches: 0, crowdComparisons: 2},
-            {leadHours: 24, scoredHours: 0, meanAbsoluteErrorPeople: null, crowdMatches: 0, crowdComparisons: 0},
+            {leadHours: 24, scoredHours: comparisons, meanAbsoluteErrorPeople: comparisons ? 4 : null,
+                crowdMatches: comparisons ? 3 : 0, crowdComparisons: comparisons},
         ],
     }}));
     await settlePageImports();
-    const footer = screen.getByText("Nick forecast accuracy").closest("footer");
-    expect(footer).toHaveTextContent("0% crowd-level match (0/2 hours)");
-    expect(footer).toHaveTextContent("Average count error 4 people across 3 verified hours");
-    expect(footer).toHaveTextContent("24-hour forecast · Awaiting verified hours");
+    expect(screen.getByText(expected)).toBeVisible();
+    expect(screen.getByRole("contentinfo")).not.toHaveTextContent(/average count error|verified hours|updated/i);
 });

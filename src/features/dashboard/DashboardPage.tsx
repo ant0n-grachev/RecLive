@@ -3,7 +3,6 @@ import {Box, Button, CircularProgress, Container, Stack, Typography, useMediaQue
 import {useTheme, type PaletteMode} from "@mui/material/styles";
 import {AnimatePresence, motion, useReducedMotion} from "framer-motion";
 import AlertsPanel from "../../app/components/AlertsPanel";
-import {FACILITY_SHORT_NAMES} from "../../lib/config/facilitySections";
 import AppFooter from "../../app/components/AppFooter";
 import InstallGuideDialog from "../../app/components/InstallGuideDialog";
 import FacilityHoursBlock from "../../facilities/FacilityHoursBlock";
@@ -349,7 +348,6 @@ export function DashboardPage({state, view, themeMode, onThemeModeChange}: Dashb
 
                 <AppFooter
                     accuracy={state.accuracy}
-                    facilityName={FACILITY_SHORT_NAMES[facility]}
                     isStandalonePwa={isStandalonePwa}
                     onOpenInstallGuide={() => setIsInstallGuideOpen(true)}
                 />
