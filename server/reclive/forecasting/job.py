@@ -1,10 +1,13 @@
 """Forecasting job owner; mechanically transferred definitions."""
 
 import sys as _sys
-from server.reclive.forecasting import config, data, features, prediction, publication, reporting, training
+from server.reclive.forecasting import (
+    config, data, features, prediction, publication, reporting, training, weekly_attendance,
+)
 import json
 import os
 from datetime import date, datetime, timedelta
+from pathlib import Path
 from typing import Dict, Iterable, List, Optional, Set, Tuple
 
 import numpy as np
@@ -14,7 +17,9 @@ from server.env_loader import (
 )
 
 from server.forecast_shared import normalize_section_key
+from server.reclive.forecasting.verification_observations import _schedule_sections
 from server.reclive.observability import log_event, log_configuration_failure
+from server.reclive.settings import Settings
 
 
 
@@ -54,6 +59,11 @@ def build_forecast():
     # A poll can complete while history is loading. Anchor the run after its inputs
     # have been read so a valid new snapshot is not rejected as a future reading.
     now = datetime.now(config.TZ)
+    verification_dir = os.getenv("FORECAST_VERIFICATION_DIR", "").strip()
+    attendance_directory = (Path(config.resolve_path(verification_dir)) if verification_dir else
+                            Path(config.FORECAST_JSON_PATH).parent / "forecast-verification")
+    weekly_counts = weekly_attendance.load_weekly_attendance(attendance_directory, as_of=now)
+    weekly_schedules = _schedule_sections(Settings.from_environment(), now) if weekly_counts else {}
     forecast_start_hour, forecast_end_hour = prediction.normalized_forecast_hour_bounds()
     week_dates = [(now + timedelta(days=offset)).date() for offset in range(7)]
     day_targets_by_date: Dict[date, List[datetime]] = {
@@ -270,6 +280,7 @@ def build_forecast():
     facilities_payload = []
     spike_adjusted_categories = 0
     schedule_boundary_forecast_rows_zeroed = 0
+    weekly_blended_hours = 0
 
     for facility_id, facility in config.FACILITIES.items():
         weekly_forecast = []
@@ -474,23 +485,6 @@ def build_forecast():
                     boundary_flags=targets_boundary_flags,
                     hour_starts=targets,
                 )
-            total_day_hours = [
-                {
-                    "hour": row.get("hour"),
-                    "hourStart": row.get("hourStart"),
-                    "expectedCount": int(row.get("expectedTotal", 0) or 0),
-                    "expectedPct": (
-                        round(
-                            min(float(row.get("expectedTotal", 0) or 0) / float(facility_max_capacity), 1.0),
-                            4,
-                        )
-                        if facility_max_capacity > 0
-                        else None
-                    ),
-                }
-                for row in total_day_series
-                if isinstance(row, dict)
-            ]
             day_categories = []
 
             for category in forecast_categories:
@@ -575,6 +569,38 @@ def build_forecast():
                     hour_starts=window_targets,
                 )
 
+            weekly_blended_hours += weekly_attendance.blend_facility_series(
+                (total_day_series, totals_day),
+                attendance=weekly_counts,
+                facility_id=facility_id,
+                capacity=facility_max_capacity,
+                schedule=weekly_schedules.get(facility_id),
+                as_of=now,
+                boundary_starts=(
+                    target
+                    for day_targets, flags in ((targets, targets_boundary_flags),
+                                                (window_targets, window_targets_boundary_flags))
+                    for target, boundary in zip(day_targets, flags)
+                    if boundary
+                ),
+            )
+            total_day_hours = [
+                {
+                    "hour": row.get("hour"),
+                    "hourStart": row.get("hourStart"),
+                    "expectedCount": int(row.get("expectedTotal", 0) or 0),
+                    "expectedPct": (
+                        round(
+                            min(float(row.get("expectedTotal", 0) or 0) / float(facility_max_capacity), 1.0),
+                            4,
+                        )
+                        if facility_max_capacity > 0
+                        else None
+                    ),
+                }
+                for row in total_day_series
+                if isinstance(row, dict)
+            ]
             crowd_bands_day = prediction.build_threshold_crowd_bands(
                 totals_day,
                 facility_max_capacity,
@@ -631,6 +657,7 @@ def build_forecast():
     quality["spikeAwareEnabled"] = config.SPIKE_AWARE_ENABLED
     quality["spikeAwareCategoriesAdjusted"] = spike_adjusted_categories
     quality["scheduleBoundaryForecastRowsZeroed"] = schedule_boundary_forecast_rows_zeroed
+    quality["weeklyAttendanceBlendedHours"] = weekly_blended_hours
     quality["drift"] = drift_summary
     quality["driftActions"] = drift_actions_summary
     quality["intervalConformal"] = conformal_summary

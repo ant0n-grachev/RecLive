@@ -90,6 +90,13 @@ changes targets before the run's observation cutoff. Each future timestamp is
 fully corrected, including schedule boundary zeros, before the next timestamp
 builds its lag features. Locations remain batched within each timestamp.
 
+Whole-gym forecasts and suggested visit windows blend the model with verified
+attendance for the same weekday and local hour. The median of up to three prior
+weeks gets 75% of the weight. The blend applies to fully open future hours
+with comparable observations recorded before the forecast run. At opening and
+closing boundaries, or when comparable history is unavailable, the forecast
+uses the existing model and schedule rules.
+
 Saved XGBoost models are written through temporary filenames retaining the JSON
 suffix. Readers also accept earlier UBJSON models mistakenly named `.json`,
 including rollback copies, so a valid saved model does not trigger unnecessary
