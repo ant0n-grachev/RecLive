@@ -6,7 +6,7 @@ import type {
 } from "../types/forecast";
 import type {OccupancyThresholds} from "../../shared/utils/styles";
 import {ApiError, requestJson} from "./client";
-import {actualHoursResponseSchema, forecastResponseSchema} from "./schemas";
+import {actualHoursResponseSchema, forecastResponseSchema, type ForecastAccuracy} from "./schemas";
 
 const CHICAGO_TIMEZONE = "America/Chicago";
 // Chicago hourly buckets also start on UTC hours, including both fall-back offsets.
@@ -14,6 +14,7 @@ const MS_PER_HOUR = 60 * 60 * 1000;
 
 export interface FacilityForecastPayload {
     days: ForecastDay[];
+    accuracy: ForecastAccuracy | null;
     forecastDayStartHour: number | null;
     forecastDayEndHour: number | null;
     occupancyThresholds: OccupancyThresholds | null;
@@ -369,7 +370,7 @@ export async function fetchForecastDays(
         requestJson(path, forecastResponseSchema, {
             signal,
             attempts: 3,
-            params: {compact: 1},
+            params: {compact: 1, include_accuracy: 1},
         }),
         requestJson(`${path}/actual-hours`, actualHoursResponseSchema, {
             signal,
@@ -422,6 +423,7 @@ export async function fetchForecastDays(
 
     return {
         days: upcomingDays,
+        accuracy: forecast.accuracy ?? null,
         forecastDayStartHour: normalizeHour(forecast.forecastDayStartHour),
         forecastDayEndHour: normalizeHour(forecast.forecastDayEndHour),
         occupancyThresholds: parseOccupancyThresholds(forecast.occupancyThresholds),

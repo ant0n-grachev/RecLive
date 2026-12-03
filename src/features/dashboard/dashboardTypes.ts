@@ -1,7 +1,7 @@
 import type {TouchEvent} from "react";
 import type {FacilityId, FacilityPayload, LiveDataSource} from "../../lib/types/facility";
 import type {ForecastDay, ForecastHour} from "../../lib/types/forecast";
-import type {FacilityScheduleResponse} from "../../lib/api/schemas";
+import type {FacilityScheduleResponse, ForecastAccuracy} from "../../lib/api/schemas";
 import type {ForecastHourBounds} from "../../app/hooks/useForecastData";
 import type {LiveOutageState, WarningResolution} from "../../app/warningStatus";
 import type {OccupancySummary} from "../../shared/occupancy/computeOccupancySummary";
@@ -87,6 +87,7 @@ export interface UseDashboardStateArgs {
 }
 
 export interface DashboardState extends DashboardSelectorInput {
+    accuracy: ForecastAccuracy | null;
     view: DashboardViewModel;
     liveRefreshKey: number;
     forecastRefreshKey: number;

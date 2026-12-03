@@ -1,5 +1,6 @@
 import {useEffect, useRef, useState} from "react";
 import {fetchForecastDays} from "../../lib/api/forecastParser";
+import type {ForecastAccuracy} from "../../lib/api/schemas";
 import type {FacilityId} from "../../lib/types/facility";
 import type {ForecastDay} from "../../lib/types/forecast";
 import type {OccupancyThresholds} from "../../shared/utils/styles";
@@ -20,6 +21,7 @@ interface UseForecastDataArgs {
 }
 
 export interface ForecastDataState {
+    accuracy: ForecastAccuracy | null;
     forecastDays: ForecastDay[];
     forecastOccupancyThresholds: OccupancyThresholds | null;
     forecastSectionOccupancyThresholds: Partial<Record<string, OccupancyThresholds>>;
@@ -34,6 +36,7 @@ export const useForecastData = ({
     facility,
     refreshKey,
 }: UseForecastDataArgs): ForecastDataState => {
+    const [accuracy, setAccuracy] = useState<ForecastAccuracy | null>(null);
     const [forecastDays, setForecastDays] = useState<ForecastDay[]>([]);
     const [forecastDataFacility, setForecastDataFacility] = useState<FacilityId | null>(null);
     const [forecastOccupancyThresholds, setForecastOccupancyThresholds] = useState<OccupancyThresholds | null>(null);
@@ -85,6 +88,7 @@ export const useForecastData = ({
                 if (isCancelled || controller.signal.aborted) return;
                 setForecastDataFacility(facility);
                 setHasPendingForecastRetry(false);
+                setAccuracy(forecastPayload.accuracy);
                 setForecastDays(forecastPayload.days);
                 setForecastOccupancyThresholds(forecastPayload.occupancyThresholds);
                 setForecastSectionOccupancyThresholds(forecastPayload.sectionOccupancyThresholds);
@@ -123,6 +127,7 @@ export const useForecastData = ({
     }, [facility, refreshKey]);
 
     return {
+        accuracy: forecastDataFacility === facility ? accuracy : null,
         forecastDays,
         forecastOccupancyThresholds,
         forecastSectionOccupancyThresholds,

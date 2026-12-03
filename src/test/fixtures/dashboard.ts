@@ -121,6 +121,7 @@ export function createDashboardStateForTest(overrides: Partial<DashboardState> =
     };
     const noop = () => {};
     return {
+        accuracy: null,
         ...input, view: buildDashboardViewModel(input),
         liveRefreshKey: 0, forecastRefreshKey: 0, scheduleRefreshKey: 0,
         liveStatus: "idle", lastManualRefresh: 0, debugEnabled: false, debugNowMs: null,

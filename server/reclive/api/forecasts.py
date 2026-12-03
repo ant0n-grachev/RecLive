@@ -3,6 +3,7 @@ from __future__ import annotations
 import sys as _import_sys
 import json
 import os
+from pathlib import Path
 from datetime import datetime, timedelta
 from typing import Any, Dict, List, Optional, Tuple
 import pytz
@@ -15,6 +16,7 @@ from server.reclive.actual_hours import (
     calculate_actual_hour,
 )
 from server.reclive.occupancy_repository import ActualHourReadProtocol
+from server.reclive.forecasting.accuracy import facility_accuracy
 from server.reclive.runtime import current_runtime
 from server.reclive.api.dependencies import get_actual_hour_repository
 from server.reclive import sections as _owner_sections
@@ -245,6 +247,7 @@ def facility_forecast(
     facility_id: int,
     date: Optional[str] = Query(None, description="YYYY-MM-DD"),
     compact: bool = Query(False, description="Return only app-required fields"),
+    include_accuracy: bool = False,
 ) -> Dict[str, Any]:
     payload = load_forecast()
     facilities_data = payload.get("facilities", [])
@@ -257,6 +260,12 @@ def facility_forecast(
     forecast_end_hour = payload.get("forecastDayEndHour")
     if not date:
         facility_payload = compact_facility_payload(facility) if compact else facility
+        if include_accuracy:
+            settings = current_runtime().settings
+            directory = Path(settings.forecast_verification_dir) if settings.forecast_verification_dir else (
+                Path(settings.forecast_json_path).parent / "forecast-verification"
+            )
+            facility_payload = {**facility_payload, "accuracy": facility_accuracy(directory, facility_id)}
         return {
             **facility_payload,
             "forecastDayStartHour": forecast_start_hour,

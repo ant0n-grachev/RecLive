@@ -7,6 +7,8 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Show verified crowd-level agreement and average headcount error for one-hour and 24-hour forecasts in the dashboard footer.
+
 - Show live occupancy, the expanded crowd forecast, the floor heat map, and room-level counts in the README.
 
 ### Changed

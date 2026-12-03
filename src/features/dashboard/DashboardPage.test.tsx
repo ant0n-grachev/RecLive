@@ -238,3 +238,18 @@ it("announces live status while preserving an open alert draft across live refre
     expect(screen.getByRole("status", {hidden: true})).toHaveTextContent("Live occupancy updated");
     await waitFor(() => expect(screen.getByRole("spinbutton", {name: "Alert threshold (%)"})).toHaveValue(7));
 });
+
+it("shows the selected gym's verified category matches and count error in the footer", async () => {
+    renderPage(createPageProps({accuracy: {
+        updatedAt: "2026-08-31T20:00:00Z",
+        horizons: [
+            {leadHours: 1, scoredHours: 3, meanAbsoluteErrorPeople: 4, crowdMatches: 0, crowdComparisons: 2},
+            {leadHours: 24, scoredHours: 0, meanAbsoluteErrorPeople: null, crowdMatches: 0, crowdComparisons: 0},
+        ],
+    }}));
+    await settlePageImports();
+    const footer = screen.getByText("Nick forecast accuracy").closest("footer");
+    expect(footer).toHaveTextContent("0% crowd-level match (0/2 hours)");
+    expect(footer).toHaveTextContent("Average count error 4 people across 3 verified hours");
+    expect(footer).toHaveTextContent("24-hour forecast · Awaiting verified hours");
+});

@@ -65,6 +65,7 @@ class Settings:
     push: PushSettings = field(default_factory=PushSettings)
     environment: str = "development"
     environment_values: Mapping[str, str] = field(default_factory=dict, repr=False)
+    forecast_verification_dir: str | None = None
     capacities: Mapping[int, int] | None = None
     facility_names: Mapping[int, str] | None = None
     section_ids: Mapping[int, Mapping[str, tuple[int, ...]]] | None = None
@@ -314,6 +315,7 @@ def build_settings_from_environment(
     ) or ("*",)
     return Settings(
         forecast_json_path=forecast_path,
+        forecast_verification_dir=path("FORECAST_VERIFICATION_DIR", Path(forecast_path).parent / "forecast-verification"),
         host=host,
         port=port,
         facility_hours_json_path=schedule_path,

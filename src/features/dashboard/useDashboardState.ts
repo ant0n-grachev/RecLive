@@ -100,6 +100,7 @@ export function useDashboardState({
         prepareRefresh,
     } = useLiveFacilityData({facility, refreshKey: liveRefreshKey, isOffline});
     const {
+        accuracy,
         forecastDays,
         forecastOccupancyThresholds,
         forecastSectionOccupancyThresholds,
@@ -442,6 +443,7 @@ export function useDashboardState({
     ]);
 
     return {
+        accuracy,
         facility,
         nowTs,
         data,

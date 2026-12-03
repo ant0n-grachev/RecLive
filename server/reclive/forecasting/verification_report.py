@@ -50,6 +50,19 @@ def _key(row):
             int(row['leadHours']))
 
 
+def summarize_scored_hours(scored):
+    errors = [r['absoluteError'] for r in scored]
+    if any(type(error) is not int or error < 0 for error in errors):
+        raise ValueError('invalid_absolute_error')
+    matches = [r['crowdMatch'] for r in scored if isinstance(r.get('crowdMatch'), bool)]
+    return {
+        'scoredHours': len(scored),
+        'meanAbsoluteErrorPeople': sum(errors) / len(errors) if errors else None,
+        'crowdMatches': sum(matches),
+        'crowdComparisons': len(matches),
+    }
+
+
 def render_summary(records, now, invalid_archives):
     lines = [
         'RecLive forecast verification', f'Updated: {now.isoformat()}',
@@ -66,16 +79,17 @@ def render_summary(records, now, invalid_archives):
         for horizon in (1, 24):
             subset = [r for r in records if r['facilityId'] == facility_id and r['leadHours'] == horizon]
             scored = [r for r in subset if r['status'] == 'scored']
+            totals = summarize_scored_hours(scored)
             if scored:
-                mae = sum(r['absoluteError'] for r in scored) / len(scored)
+                mae = totals['meanAbsoluteErrorPeople']
                 bias = sum(r['errorPeople'] for r in scored) / len(scored)
                 rmse = math.sqrt(sum(r['errorPeople'] ** 2 for r in scored) / len(scored))
                 metrics = f'MAE={mae:.2f} people; bias={bias:.2f}; RMSE={rmse:.2f}'
             else:
                 metrics = 'MAE=n/a; bias=n/a; RMSE=n/a'
-            matches = [r['crowdMatch'] for r in scored if isinstance(r.get('crowdMatch'), bool)]
-            accuracy = f'{100 * sum(matches) / len(matches):.1f}%' if matches else 'n/a'
-            lines.append(f'{name} | {horizon}h | scored={len(scored)} | {metrics} | crowd_match={accuracy} (n={len(matches)})')
+            comparisons = totals['crowdComparisons']
+            accuracy = f"{100 * totals['crowdMatches'] / comparisons:.1f}%" if comparisons else 'n/a'
+            lines.append(f'{name} | {horizon}h | scored={len(scored)} | {metrics} | crowd_match={accuracy} (n={comparisons})')
             lines.append('  statuses: ' + ', '.join(f'{k}={v}' for k, v in sorted(Counter(r['status'] for r in subset).items())))
     return '\n'.join(lines) + '\n'
 

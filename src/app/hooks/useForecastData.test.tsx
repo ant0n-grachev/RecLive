@@ -21,6 +21,7 @@ const deferred = <T,>() => {
 };
 
 const forecastPayload: FacilityForecastPayload = {
+    accuracy: null,
     days: [{
         dayName: "Thursday",
         date: "2999-01-01",

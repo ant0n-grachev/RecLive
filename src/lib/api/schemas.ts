@@ -224,6 +224,19 @@ const locationThresholdKeySchema = z.string().regex(/^[1-9][0-9]*$/).refine(
     "location threshold key must be a safe positive integer",
 );
 
+const forecastAccuracySchema = z.object({
+    updatedAt: explicitIsoDateTimeSchema,
+    horizons: z.array(z.object({
+        leadHours: z.union([z.literal(1), z.literal(24)]),
+        scoredHours: safeNonnegativeIntegerSchema,
+        meanAbsoluteErrorPeople: finiteNonnegativeSchema.nullable(),
+        crowdMatches: safeNonnegativeIntegerSchema,
+        crowdComparisons: safeNonnegativeIntegerSchema,
+    }).refine(row => row.crowdMatches <= row.crowdComparisons && row.crowdComparisons <= row.scoredHours
+        && (row.scoredHours > 0) === (row.meanAbsoluteErrorPeople !== null))),
+});
+export type ForecastAccuracy = z.infer<typeof forecastAccuracySchema>;
+
 export const forecastResponseSchema = z.object({
     facilityId: facilityIdSchema,
     facilityName: z.string().trim().min(1).max(160),
@@ -239,6 +252,7 @@ export const forecastResponseSchema = z.object({
         occupancyThresholdSchema,
     ).nullable().optional(),
     weeklyForecast: z.array(forecastDaySchema),
+    accuracy: forecastAccuracySchema.nullish().catch(null),
 }).strict();
 
 export const actualHourSchema = z.object({

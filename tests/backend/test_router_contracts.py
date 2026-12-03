@@ -331,3 +331,36 @@ def test_forecast_router_preserves_not_found_errors(
 
     assert response.status_code == 404
     assert response.json() == {"detail": detail}
+
+
+def test_opt_in_accuracy_uses_committed_verifier_results(tmp_path):
+    from dataclasses import replace
+    from datetime import datetime, timezone
+    from server.reclive.forecasting.verification_report import save_report
+
+    settings = replace(Settings.for_test(forecast_json_path=str(FIXTURE_PATH)),
+                       forecast_verification_dir=str(tmp_path))
+    client = TestClient(create_app(settings))
+    url = "/api/forecast/facilities/1186?compact=1&include_accuracy=1"
+    assert client.get(url).json()["accuracy"] is None
+    now = datetime(2026, 8, 31, 20, tzinfo=timezone.utc)
+    base = dict(facilityId=1186, leadHours=1, hourStart=now.isoformat(), status="scored",
+                absoluteError=6, errorPeople=-6, crowdMatch=False, archive="private.gz")
+    rows = [base, dict(base, hourStart=now.replace(hour=19).isoformat(), absoluteError=0,
+                       errorPeople=0, crowdMatch=None),
+            dict(base, hourStart=now.replace(hour=18).isoformat(), status="insufficient_actual"),
+            dict(base, facilityId=1656, crowdMatch=True)]
+    save_report(tmp_path, rows, now)
+    assert client.get(url).json()["accuracy"] == {
+        "updatedAt": now.isoformat(),
+        "horizons": [
+            {"leadHours": 1, "scoredHours": 2, "meanAbsoluteErrorPeople": 3,
+             "crowdMatches": 0, "crowdComparisons": 1},
+            {"leadHours": 24, "scoredHours": 0, "meanAbsoluteErrorPeople": None,
+             "crowdMatches": 0, "crowdComparisons": 0},
+        ],
+    }
+    save_report(tmp_path, [dict(base, leadHours=24, crowdMatch=True)], now)
+    assert client.get(url).json()["accuracy"]["horizons"][1]["crowdMatches"] == 1
+    (tmp_path / "verification-state.json").write_text("{")
+    assert client.get(url).json()["accuracy"] is None
